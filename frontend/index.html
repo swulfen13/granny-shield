@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d1d1b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Oma-Schild</title>
+<style>
+  :root { --bg:#f6f3ee; --ink:#1d1d1b; --muted:#5b5b57; --card:#fff; --green:#1f7a3a; --yellow:#9a6700; --red:#b3261e; --line:#ddd6cb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", "Noto Sans Arabic", "Geeza Pro", Tahoma, sans-serif; background:var(--bg); color:var(--ink); font-size:22px; line-height:1.45; }
+  :lang(ar) { line-height:1.75; }                      /* Arabic letters need more room above and below */
+  main { max-width:760px; margin:0 auto; padding:24px 20px 60px; }
+  header, .tools { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
+  h1 { font-size:36px; margin:0; }
+  h2 { font-size:26px; margin:0 0 12px; }
+  .small-btn { font-size:18px; padding:8px 14px; border:2px solid var(--line); background:var(--card); border-radius:10px; cursor:pointer; color:var(--ink); }
+  .lang { font-size:18px; display:flex; align-items:center; gap:8px; }
+  button, select { font-family:inherit; }
+  .tabs { display:flex; gap:10px; margin:24px 0 16px; }
+  .tab { flex:1; font-size:22px; padding:16px; border-radius:14px; border:2px solid var(--line); background:var(--card); cursor:pointer; font-weight:600; color:var(--ink); }
+  .tab[aria-selected="true"] { border-color:var(--ink); box-shadow: inset 0 -4px 0 var(--ink); }
+  .card { background:var(--card); border:2px solid var(--line); border-radius:18px; padding:20px; }
+  button.big { width:100%; font-size:26px; font-weight:700; padding:22px; border-radius:16px; border:0; cursor:pointer; color:#fff; background:var(--ink); }
+  button.big.recording { background:var(--red); }
+  button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline:4px solid #2b6cb0; outline-offset:2px; }
+  textarea, input[type=text], input[type=tel] { width:100%; font-size:22px; padding:14px; border-radius:12px; border:2px solid var(--line); font-family:inherit; }
+  textarea { min-height:150px; }
+  html[dir=rtl] textarea:placeholder-shown { direction:rtl; }   /* empty field: hint starts on the right */
+  .transcript { min-height:90px; margin-top:16px; color:var(--muted); white-space:pre-wrap; }
+  .mode { font-size:17px; margin-top:10px; padding:8px 12px; border-radius:10px; background:#eef6ef; color:var(--green); }
+  .mode.cloud { background:#fff4e0; color:var(--yellow); }
+  .notice { margin:0 0 16px; padding:14px; border-radius:12px; border:3px solid var(--red); background:#fdecea; font-weight:700; }
+  dialog { max-width:640px; width:calc(100% - 24px); border:3px solid var(--ink); border-radius:18px; padding:22px; color:var(--ink); }
+  dialog::backdrop { background:rgba(0,0,0,.6); }
+  dialog p { margin:0 0 16px; } dialog p:first-child { font-weight:700; }
+  dialog button { display:block; width:100%; font-size:22px; font-weight:700; padding:16px; margin-top:12px; border-radius:14px; border:2px solid var(--ink); background:var(--card); color:var(--ink); cursor:pointer; }
+  dialog button.main { background:var(--ink); color:#fff; }
+  .result { margin-top:20px; border-width:4px; display:none; }
+  .result.green { border-color:var(--green); } .result.yellow { border-color:var(--yellow); } .result.red { border-color:var(--red); }
+  .verdict { font-size:32px; font-weight:800; margin:0 0 8px; }
+  .green .verdict { color:var(--green); } .yellow .verdict { color:var(--yellow); } .red .verdict { color:var(--red); }
+  .meter { height:16px; background:#eee; border-radius:8px; overflow:hidden; margin:8px 0 16px; }
+  .meter > div { height:100%; width:0; transition:width .4s; }
+  ul { padding-inline-start:28px; margin:8px 0; } li { margin:6px 0; }
+  .advice { font-weight:700; margin-top:12px; }
+  .codeword { margin-top:12px; padding:12px 14px; border-radius:12px; background:#fdecea; font-weight:700; }
+  .actions { display:grid; gap:10px; margin-top:16px; }
+  .actions a { display:block; text-align:center; text-decoration:none; font-size:22px; font-weight:700; padding:16px; border-radius:14px; border:2px solid var(--ink); color:var(--ink); background:var(--card); }
+  .hint { font-size:17px; color:var(--muted); margin-top:10px; }
+  .privacy { font-size:16px; color:var(--muted); margin-top:28px; }
+  .field { margin:14px 0; } .field label { display:block; font-weight:600; margin-bottom:6px; }
+  .check { display:flex; gap:12px; align-items:flex-start; font-size:19px; } .check input { width:26px; height:26px; margin-top:3px; }
+  .progress { height:10px; background:#eee; border-radius:6px; overflow:hidden; margin-top:10px; } .progress > div { height:100%; width:0; background:var(--green); transition:width .2s; }
+  .status { font-size:17px; margin-top:8px; min-height:1em; }
+  @media (max-width:480px) { h1 { font-size:26px; } body { font-size:20px; } .small-btn { font-size:17px; padding:8px 10px; } .tools { width:100%; }
+    .tab { font-size:20px; padding:16px 6px; min-width:0; }
+    .lang-word { position:absolute; clip-path:inset(50%); } }              /* small screen: only 🌐, screen readers still read the word */
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🛡️ Oma-Schild</h1>
+    <div class="tools">
+      <label class="lang">🌐 <span class="lang-word" data-i18n="language">Sprache</span> <select class="small-btn" id="langSelect"></select></label>
+      <button class="small-btn" id="settingsBtn" data-i18n="settings">⚙️ Einstellungen</button>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabCall" aria-selected="true" data-i18n="tabCall">📞 Anruf prüfen</button>
+    <button class="tab" role="tab" id="tabMsg" aria-selected="false" data-i18n="tabMsg">💬 Nachricht prüfen</button>
+  </div>
+
+  <p class="notice" id="listenNotice" role="alert" hidden></p>
+
+  <section class="card" id="callPane">
+    <button class="big" id="micBtn" data-i18n="micStart">Mithören starten</button>
+    <p class="hint" data-i18n="micHint">Telefon auf Lautsprecher stellen und neben das Gerät legen.</p>
+    <div class="mode" id="modeInfo"></div>
+    <div class="progress" id="loadBar" hidden><div></div></div>
+    <div class="transcript" id="transcript" dir="auto" aria-live="polite"></div>
+  </section>
+
+  <section class="card" id="msgPane" hidden>
+    <label for="msgInput" class="hint" data-i18n="msgLabel">Verdächtige Nachricht (z. B. aus WhatsApp) hier einfügen:</label>
+    <textarea id="msgInput" dir="auto" data-i18n-ph="msgPh" placeholder="Nachricht hier einfügen …"></textarea>
+    <button class="big" id="checkBtn" style="margin-top:12px" data-i18n="check">Prüfen</button>
+  </section>
+
+  <section class="card result" id="result" aria-live="assertive">
+    <p class="verdict" id="verdict"></p>
+    <div class="meter"><div id="meterBar"></div></div>
+    <ul id="reasons"></ul>
+    <p class="advice" id="advice"></p>
+    <p class="codeword" id="codewordHint" hidden></p>
+    <p class="status" id="alertStatus"></p>
+    <div class="actions">
+      <a id="trustedCall" href="#" data-i18n="callTrusted">📱 Vertrauensperson anrufen</a>
+    </div>
+  </section>
+  <p class="status" id="aiStatus"></p>
+
+  <section class="card" id="settingsPane" hidden style="margin-top:20px">
+    <h2 data-i18n="settingsTitle">Einstellungen (am besten mit der Familie einrichten)</h2>
+    <div class="field">
+      <label for="trustedInput" data-i18n="trustedLabel">Telefonnummer der Vertrauensperson</label>
+      <input type="tel" id="trustedInput" dir="ltr" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="codewordInput" data-i18n="codewordLabel">Familien-Codewort (nur die echte Familie kennt es)</label>
+      <input type="text" id="codewordInput" dir="auto" autocomplete="off">
+    </div>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="alertConsent"><span data-i18n="alertConsent">Bei roter Warnung meine Familie per Push-Nachricht benachrichtigen (ohne Gesprächsinhalt)</span></label>
+    </div>
+    <div class="field" id="topicField">
+      <label for="topicInput" data-i18n="topicLabel">ntfy-Kanal der Familie (in der ntfy-App abonnieren)</label>
+      <input type="text" id="topicInput" dir="ltr" autocomplete="off" data-i18n-ph="topicPh" placeholder="z. B. oma-schild-familie-mueller">
+    </div>
+    <button class="big" id="saveSettings" data-i18n="save">Speichern</button>
+    <p class="status" id="settingsStatus"></p>
+  </section>
+
+  <p class="privacy" data-i18n="privacy"></p>
+
+  <!-- asked every time before any sound would go to Google or Microsoft -->
+  <dialog id="ask" aria-labelledby="askTitle" aria-describedby="askText">
+    <p id="askTitle"></p>
+    <p id="askText" data-i18n="cloudAsk"></p>
+    <button id="askRetry" class="main" data-i18n="retry"></button>
+    <button id="askNo" data-i18n="cloudNo"></button>
+    <button id="askCloud" data-i18n="cloudYes"></button>
+  </dialog>
+</main>
+
+
+<script type="module">
+import { loadRules, completeLanguages, analyze as analyzeLocal } from "./detector.js";
+import { LiveTranscriber, isInvented, highest, mayAlert } from "./live.js";
+
+const $ = id => document.getElementById(id);
+function store(key, val) { try { if (val === undefined) return localStorage.getItem(key); localStorage.setItem(key, val); } catch { return null; } }
+
+// rules.json = when and why we warn, i18n.json = all other texts of the app
+const [rules, T] = await Promise.all([loadRules("rules.json"), fetch("i18n.json").then(r => r.json())])
+  .catch(e => { $("modeInfo").textContent = "Fehler beim Laden. Bitte die Seite neu laden. / Loading failed. Please reload the page."; throw e; });
+const languages = completeLanguages(rules, T);
+let lang = firstLanguage();
+let server = null;            // /api/health answer when a local server runs, else null (static demo, e.g. GitHub Pages)
+const canBrowserWhisper = typeof Worker !== "undefined" && typeof WebAssembly !== "undefined" && !!window.AudioWorkletNode;
+
+// the text in the chosen language; {p} and {mb} are places for numbers
+function t(key, numbers = {}) { return T[lang][key].replace(/\{(\w+)\}/g, (_, name) => numbers[name]); }
+
+// the saved choice wins, then the language of the browser, then German
+function firstLanguage() {
+  const wanted = [store("lang"), ...(navigator.languages || []).map(l => l.split("-")[0].toLowerCase())];
+  return wanted.find(l => languages.includes(l)) || "de";
+}
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = T[lang].dir;
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => el.placeholder = t(el.dataset.i18nPh));
+  $("langSelect").value = lang;
+  if (listening) $("micBtn").textContent = t("micStop");
+  if (top) show(top);                          // the visible result, in the new language
+  showNotice(notice);
+  updateMode(); updateTrusted();
+}
+$("langSelect").replaceChildren(...languages.map(l => { const o = new Option(T[l].name, l); o.lang = l; return o; }));
+$("langSelect").onchange = () => {
+  lang = $("langSelect").value;
+  store("lang", lang);
+  applyLang();
+  if (listening) sttLangChanged();             // keep listening, but in the new language
+};
+
+function selectTab(call) {
+  $("tabCall").setAttribute("aria-selected", call); $("tabMsg").setAttribute("aria-selected", !call);
+  $("callPane").hidden = !call; $("msgPane").hidden = call;
+}
+$("tabCall").onclick = () => selectTab(true);
+$("tabMsg").onclick = () => selectTab(false);
+
+// ---------- settings ----------
+$("settingsBtn").onclick = () => {
+  const p = $("settingsPane"); p.hidden = !p.hidden;
+  $("trustedInput").value = store("trustedNumber") || "";
+  $("codewordInput").value = store("codeword") || "";
+  $("alertConsent").checked = store("alertConsent") === "1";
+  $("topicInput").value = store("ntfyTopic") || "";
+  if (!p.hidden) p.scrollIntoView({ behavior:"smooth" });
+};
+$("saveSettings").onclick = () => {
+  store("trustedNumber", $("trustedInput").value.trim());
+  store("codeword", $("codewordInput").value.trim());
+  store("alertConsent", $("alertConsent").checked ? "1" : "0");
+  store("ntfyTopic", $("topicInput").value.trim());
+  $("settingsStatus").textContent = t("saved");
+  updateTrusted();
+};
+function updateTrusted() {
+  const n = store("trustedNumber");
+  $("trustedCall").href = n ? "tel:" + n.replace(/[^\d+]/g, "") : "#";
+  $("trustedCall").hidden = !n;
+}
+
+// which speech engine will be used: own server > AI in the browser > browser vendor's cloud
+function sttMode() { return server?.local_stt ? "server" : canBrowserWhisper ? "browser" : "cloud"; }
+function updateMode() {
+  const m = session?.engine || sttMode();      // while listening: what is REALLY used
+  $("modeInfo").textContent = t({ server:"modeServer", browser:"modeBrowser", cloud:"modeCloud" }[m]);
+  $("modeInfo").className = "mode" + (m === "cloud" ? " cloud" : "");
+}
+
+// ---------- analysis ----------
+const COLORS = { green:"#1f7a3a", yellow:"#9a6700", red:"#b3261e" };
+let callNo = 0;                                 // changes with every new call or message
+let textNo = 0, shownNo = 0;                    // to notice answers that come too late
+let latest = null;                              // newest { text, result } of this call (result = without the classifier)
+let top = null;                                 // the highest result of this call: this is what we show
+
+async function analyze(text) {
+  if (!text.trim()) return;
+  const call = callNo, no = ++textNo;
+  let result = null;
+  if (server) {
+    try {
+      const res = await fetch("api/analyze", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ text, lang }) });
+      if (res.ok) result = await res.json();
+    } catch (e) { console.warn("server not reachable, using the rules in the browser", e); }
+  }
+  if (call !== callNo || no < shownNo) return;  // another call has started, or a newer answer is already on the screen
+  shownNo = no;
+  present(text, result || analyzeLocal(rules, text, lang));
+}
+
+// show the result of the rules at once, then ask the classifier
+function present(text, result) {
+  latest = { text, result };
+  raise(result);
+  askClassifier();
+}
+
+// a warning never goes down again during a call, see highest() in live.js
+function raise(result) {
+  const isRed = top?.level === "red";
+  top = highest(top, { ...result, lang });
+  show(top);
+  if (top.level === "red" && !isRed) {
+    if (navigator.vibrate) navigator.vibrate([400, 200, 400]);
+    beep();
+    notifyFamily();
+  }
+}
+
+// ---------- classifier: a second AI on this device, optional (classifier.js decides if it is switched on) ----------
+let classifier = null, classifierReady = null, classifierBusy = false;
+
+async function loadClassifier() {
+  try {
+    classifier = await import("./classifier.js");
+    return await classifier.init({ onProgress: p => $("aiStatus").textContent = t("aiLoading", { p: p.percent }) });
+  } catch (e) { console.warn("classifier not available, the rules keep working", e); return false; }
+  finally { $("aiStatus").textContent = ""; }
+}
+
+async function askClassifier() {
+  if (classifierBusy) return;                   // one question at a time, the newest text comes next
+  classifierBusy = true;
+  try {
+    if (await (classifierReady ||= loadClassifier())) {
+      let asked = null;
+      while (latest && asked !== latest) {
+        const call = callNo;
+        asked = latest;
+        const p = await classifier.predict(asked.text);
+        if (call === callNo) raise(classifier.combine(asked.result, p, rules.thresholds));   // not for another call
+      }
+    }
+  } catch (e) { console.warn("classifier failed, the rules keep working", e); }
+  classifierBusy = false;
+}
+
+// Only the ids and the level come from the result. The texts are looked up here,
+// so they also change when the user picks another language.
+function reasonsOf(r) {
+  const reasons = r.signals.map(s => rules.signals.find(x => x.id === s.id)?.explain[lang] || s.explanation);
+  if (r.llm && r.lang === lang) r.llm.reasons.forEach(x => { if (!reasons.includes(x)) reasons.push(x); });
+  if (r.ai?.used || (r.level !== "green" && !reasons.length)) reasons.unshift(t("aiReason"));
+  return reasons;
+}
+
+function show(r) {
+  const box = $("result");
+  box.style.display = "block";
+  box.className = "card result " + r.level;
+  $("verdict").textContent = t(r.level);
+  $("meterBar").style.width = r.score + "%";
+  $("meterBar").style.background = COLORS[r.level];
+  $("reasons").replaceChildren(...reasonsOf(r).map(x => { const li = document.createElement("li"); li.textContent = x; return li; }));
+  $("advice").textContent = rules.advice[lang][r.level];
+  $("codewordHint").hidden = !(store("codeword") && r.level !== "green");
+  $("codewordHint").textContent = t("codewordAsk");
+}
+
+async function notifyFamily() {
+  if (store("alertConsent") !== "1") return;
+  const topic = store("ntfyTopic") || "", reasons = reasonsOf(top).slice(0, 2);   // never the transcript
+  const validTopic = /^[A-Za-z0-9_-]{6,64}$/.test(topic);
+  if (!server && !validTopic) return;
+  const key = "lastAlert:" + topic;
+  if (!mayAlert(store(key), Date.now())) { $("alertStatus").textContent = t("alertSent"); return; }
+  store(key, Date.now());                                                         // set before sending, so nothing is sent twice
+  const message = [t("alertText"), ...reasons].join("\n• ");
+  let status = 0;                                                                 // 0 = no answer
+  if (server) status = await post("api/alert", { topic, reasons, lang }, { "Content-Type":"application/json" });
+  // no server, or it is broken: tell ntfy directly. "Already sent" (cooldown) is a normal answer with status 200.
+  if ((status === 0 || status >= 500) && validTopic) {
+    status = await post("https://ntfy.sh/", { topic, title: t("alertTitle"), message, priority: 5, tags: ["warning"] });
+  }
+  const ok = status >= 200 && status < 300;
+  if (!ok) store(key, 0);                                                         // it did not arrive: the next warning may try again
+  $("alertStatus").textContent = ok ? t("alertSent") : t("alertFail");
+}
+
+// → HTTP status, or 0 if there is no answer within 10 s
+async function post(url, body, headers = {}) {
+  try { return (await fetch(url, { method:"POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(10000) })).status; }
+  catch { return 0; }
+}
+
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.35].forEach(t => { const o = ctx.createOscillator(); o.frequency.value = 880; o.connect(ctx.destination); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.2); });
+  } catch {}
+}
+
+function resetCall() {
+  callNo++; latest = null; top = null;
+  $("alertStatus").textContent = ""; showStatus("");
+  $("result").style.display = "none";
+  showNotice(null);
+}
+$("checkBtn").onclick = () => {
+  const wasListening = session !== null;
+  stopListening();
+  resetCall();
+  if (wasListening) showNotice("listenStopped");   // the user may think that we still listen to the call
+  analyze($("msgInput").value);
+};
+
+// ---------- live listening ----------
+let listening = false;
+let session = null;                            // the running call: { stopped, onStop: [functions], engine }
+let sttLangChanged = () => {};                 // tells the running speech recognition about a new language
+let notice = null;                             // key of the visible problem, e.g. "listenStopped"
+function showNotice(key) {
+  notice = key;
+  $("listenNotice").hidden = !key;
+  $("listenNotice").textContent = key ? t(key) : "";
+}
+function setListening(on) {
+  listening = on;
+  $("micBtn").classList.toggle("recording", on);
+  $("micBtn").textContent = on ? t("micStop") : t("micStart");
+}
+
+$("micBtn").onclick = () => listening ? stopListening() : startListening();
+
+async function startListening() {
+  stopListening();
+  resetCall();
+  const s = session = { stopped: false, onStop: [], engine: null };
+  $("micBtn").disabled = true;                 // loading can take a while: ignore a second click
+  try {
+    const started = await (sttMode() === "server" ? startServerStt(s) : startWithoutServer(s));
+    if (s.stopped) return;
+    if (started) { setListening(true); $("micBtn").disabled = false; } else stopListening();
+  } catch (e) {                                // no microphone, or the user did not allow it
+    console.error(e);
+    interrupted(s, "micDenied");
+  }
+}
+
+function stopListening() {
+  const s = session;
+  if (!s) return;
+  s.stopped = true;                            // every start function checks this after each await
+  session = null;
+  for (const stop of s.onStop) { try { stop(); } catch (e) { console.warn(e); } }   // one problem must not keep the microphone open
+  if (!$("transcript").dataset.heard) showStatus("");   // "loading …" is over
+  $("loadBar").hidden = true;
+  $("micBtn").disabled = false;
+  setListening(false); updateMode();
+}
+
+// Something broke during the call. Never look as if we were still listening.
+function interrupted(s, why = "listenStopped") {
+  if (s.stopped) return;
+  stopListening();
+  showNotice(why);
+}
+
+function setEngine(s, engine) { s.engine = engine; updateMode(); }
+function showStatus(text) { delete $("transcript").dataset.heard; $("transcript").textContent = text; }
+function showTranscript(text) { $("transcript").dataset.heard = "1"; $("transcript").textContent = text; }
+
+// microphone → 16 kHz mono Float32 chunks
+const WORKLET = `class Pcm extends AudioWorkletProcessor {
+  process(inputs) { const ch = inputs[0][0]; if (ch) this.port.postMessage(ch.slice(0)); return true; } }
+registerProcessor("pcm", Pcm);`;
+async function openMic(s, onChunk) {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount:1, echoCancellation:false, noiseSuppression:true } });
+  const track = stream.getTracks()[0];
+  track.onended = () => interrupted(s);         // microphone unplugged or taken away
+  const ctx = new AudioContext({ sampleRate: 16000 });
+  let node = null, closed = false;
+  const close = () => { if (closed) return; closed = true; node?.disconnect(); track.onended = null; track.stop(); ctx.close(); };
+  s.onStop.push(close);
+  if (s.stopped) { close(); return close; }     // stopped while the user was asked for the microphone
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type:"application/javascript" })));
+  if (closed) return close;
+  node = new AudioWorkletNode(ctx, "pcm");
+  ctx.createMediaStreamSource(stream).connect(node);
+  node.port.onmessage = e => { if (!closed) onChunk(e.data); };
+  return close;
+}
+
+// 1) own server with faster-whisper (start.bat)
+async function startServerStt(s) {
+  setEngine(s, "server");
+  const ws = new WebSocket(new URL("ws/listen", location.href).href.replace(/^http/, "ws"));
+  let ready = false, lost = null, closeMic = null, buf = [], bufLen = 0;
+  // server can't listen (any more) → use the AI in the browser instead
+  const serverLost = () => {
+    if (s.stopped || lost) return;
+    try { ws.close(); } catch {}
+    closeMic?.();
+    server.local_stt = false;
+    lost = startWithoutServer(s).then(ok => { if (!ok && !s.stopped) interrupted(s); return ok; }, () => interrupted(s, "micDenied"));
+  };
+  s.onStop.push(() => ws.close());
+  // all handlers are set before any await, otherwise early events are missed
+  ws.onopen = () => ws.send(JSON.stringify({ lang }));
+  sttLangChanged = () => { if (ws.readyState === 1) ws.send(JSON.stringify({ lang })); };
+  ws.onerror = ws.onclose = serverLost;
+  ws.onmessage = ev => {
+    if (s.stopped || lost) return;
+    const m = JSON.parse(ev.data);
+    if (m.ready) { ready = true; showStatus(""); return; }
+    if (m.error) { serverLost(); return; }
+    showTranscript(m.transcript);
+    shownNo = ++textNo;                        // newer than every answer that is still on its way
+    present(m.transcript, m.result);
+  };
+  showStatus(t("loading"));
+  closeMic = await openMic(s, chunk => {
+    if (!ready || ws.readyState !== 1) return;
+    buf.push(chunk); bufLen += chunk.length;
+    if (bufLen >= 8000) {               // send every 0.5 s as 16-bit PCM
+      const pcm = new Int16Array(bufLen); let o = 0;
+      for (const b of buf) for (let i = 0; i < b.length; i++, o++) pcm[o] = Math.max(-1, Math.min(1, b[i])) * 0x7fff;
+      ws.send(pcm.buffer); buf = []; bufLen = 0;
+    }
+  });
+  if (lost) closeMic();
+  return true;
+}
+
+function startWithoutServer(s) { return canBrowserWhisper ? startBrowserWhisper(s) : startCloudStt(s, false); }
+
+// 2) Whisper inside the browser (works on GitHub Pages, no server, no audio leaves the device)
+let worker = null, workerReady = null;
+const MAX_WHISPER_MS = 60000;                   // one piece of audio never takes this long, except if Whisper hangs
+let audioNo = 0;                                // every piece of audio gets its own number, also across calls
+function getWorker() {
+  if (worker) return workerReady;
+  const w = worker = new Worker(new URL("./whisper-worker.js", import.meta.url), { type: "module" });
+  const files = {};
+  workerReady = new Promise((resolve, reject) => {
+    w.addEventListener("message", ({ data }) => {
+      if (data.type === "progress") {
+        files[data.file] = data;
+        const loaded = Object.values(files).reduce((a, f) => a + f.loaded, 0), total = Object.values(files).reduce((a, f) => a + f.total, 0);
+        const p = Math.round(100 * loaded / Math.max(total, 1));
+        $("loadBar").hidden = false; $("loadBar").firstElementChild.style.width = p + "%";
+        if (session) showStatus(t("loadingFirst", { p, mb: Math.round(total / 1e6) }));
+      }
+      if (data.type === "ready") { $("loadBar").hidden = true; resolve(data.device); }
+      if (data.type === "error" && !w.ready) reject(new Error(data.message));
+    });
+    w.addEventListener("error", e => {
+      if (!w.ready) reject(new Error(e.message || "worker failed to load"));
+      else if (w === worker) whisperBroken();
+    });
+  });
+  w.postMessage({ type: "load" });
+  workerReady.then(() => w.ready = true, dropWorker);
+  return workerReady;
+}
+// the next call (or "try again") starts a fresh worker
+function dropWorker() { worker?.terminate(); worker = null; $("loadBar").hidden = true; }
+function whisperBroken() {
+  console.warn("whisper stopped working");
+  dropWorker();
+  if (session?.engine === "browser") interrupted(session);
+}
+
+async function startBrowserWhisper(s) {
+  setEngine(s, "browser");
+  while (true) {
+    showStatus(t("loading"));
+    try { await getWorker(); break; }
+    catch (e) {
+      console.warn("browser whisper failed", e);
+      if (s.stopped) return false;
+      showStatus("");
+      const answer = await ask(s, true);
+      if (s.stopped || answer === "no") return false;
+      if (answer === "cloud") return startCloudStt(s, true);
+    }                                          // answer "retry": once more
+  }
+  if (s.stopped) return false;
+  showStatus("");
+  sttLangChanged = () => {};                   // nothing to do: the language is sent with every piece of audio
+  const lt = new LiveTranscriber();
+  let asked = null, errors = 0, timer = null;  // asked = number of the audio that Whisper is working on
+  const w = worker;
+  const onAnswer = ({ data }) => {
+    if (data.id !== asked || s.stopped) return;   // an answer for an earlier call
+    asked = null;
+    clearTimeout(timer);
+    if (data.type === "error") {
+      console.warn(data.message);
+      if (++errors >= 3) whisperBroken();
+      return;
+    }
+    errors = 0;
+    lt.update(isInvented(data.text) ? "" : data.text);
+    if (lt.text) { showTranscript(lt.text); analyze(lt.text); }
+  };
+  w.addEventListener("message", onAnswer);
+  s.onStop.push(() => { clearTimeout(timer); w.removeEventListener("message", onAnswer); });
+  await openMic(s, chunk => {
+    lt.push(chunk);
+    if (!lt.due() || asked !== null) return;
+    const audio = lt.take();
+    let e = 0; for (let i = 0; i < audio.length; i += 4) e += audio[i] * audio[i];
+    if (Math.sqrt(e / (audio.length / 4)) < 0.004) { lt.update(lt.pendingText); return; }   // silence: skip
+    asked = ++audioNo;
+    timer = setTimeout(whisperBroken, MAX_WHISPER_MS);
+    w.postMessage({ type: "transcribe", id: asked, audio, language: t("whisper") });
+  });
+  return !s.stopped;
+}
+
+// 3) fallback: the browser vendor's speech recognition (sends audio to Google/Microsoft).
+// Never without asking first, every time.
+const CloudRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+// → "retry", "cloud" or "no" (also when the question is closed with Esc)
+function ask(s, loadFailed) {
+  $("askTitle").textContent = loadFailed ? t("loadFailed") : "";
+  $("askTitle").hidden = $("askRetry").hidden = !loadFailed;
+  $("askText").hidden = $("askCloud").hidden = !CloudRecognition;
+  return new Promise(resolve => {
+    const box = $("ask");
+    const answer = a => { box.onclose = null; if (box.open) box.close(); resolve(a); };
+    $("askRetry").onclick = () => answer("retry");
+    $("askCloud").onclick = () => answer("cloud");
+    $("askNo").onclick = box.onclose = () => answer("no");
+    s.onStop.push(() => answer("no"));
+    box.showModal();
+  });
+}
+
+async function startCloudStt(s, allowed) {
+  if (!CloudRecognition) { interrupted(s, "noMic"); return false; }
+  if (!allowed && await ask(s, false) !== "cloud") return false;
+  if (s.stopped) return false;
+  setEngine(s, "cloud");
+  const call = callNo;
+  const rec = new CloudRecognition(); rec.lang = t("speech"); rec.continuous = true; rec.interimResults = true;
+  let finalText = "", timer = null;
+  rec.onresult = e => {
+    if (call !== callNo) return;
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + " ";
+      else interim += e.results[i][0].transcript;
+    }
+    showTranscript(finalText + interim);
+    clearTimeout(timer); timer = setTimeout(() => { if (call === callNo) analyze(finalText + interim); }, 600);
+  };
+  rec.onerror = e => {                         // silence is no problem, everything else is
+    if (e.error !== "no-speech" && e.error !== "aborted") interrupted(s, e.error === "not-allowed" ? "micDenied" : "listenStopped");
+  };
+  rec.onend = () => { if (!s.stopped) rec.start(); };   // Chrome stops after silence – keep going
+  sttLangChanged = () => { rec.lang = t("speech"); rec.stop(); };   // onend starts it again
+  s.onStop.push(() => rec.stop());
+  rec.start();
+  return true;
+}
+
+// ---------- start ----------
+applyLang();
+try {
+  const r = await fetch("api/health", { cache: "no-store" });
+  if (r.ok && (r.headers.get("content-type") || "").includes("json")) server = await r.json();
+} catch {}
+updateMode();
+</script>
+</body>
+</html>

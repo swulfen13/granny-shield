@@ -1,0 +1,5 @@
+# Pipeline scripts: only the Adaption SDK is needed (the tests use a fake client).
+adaption>=0.21.0,<0.22
+
+# Tests
+pytest

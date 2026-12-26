@@ -1,0 +1,51 @@
+# Tests the code, then publishes the frontend folder as the live demo on GitHub Pages.
+# One-time setup in the repo: Settings → Pages → Source: "GitHub Actions".
+name: Test & deploy demo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      # before "pip install": this proves that the rules need nothing but Python
+      - run: python eval/evaluate.py
+      - run: pip install pytest fastapi httpx -r train/requirements.txt
+      - run: cd backend && python -m pytest -q -rs
+      # The language model (135 MB) is not downloaded here, so the two "Python = browser" tests
+      # of the classifier are skipped. Run them on your computer, see train/README.md.
+      - run: python -m pytest -q -rs data/adaption eval train
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend
+      - id: deployment
+        uses: actions/deploy-pages@v4
