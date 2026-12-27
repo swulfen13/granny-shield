@@ -2,7 +2,7 @@
 
 > Built for the **Teens in AI Global Challenge 2027** · Track: *AI for Health, Safety & Inclusion*
 >
-> **Live demo:** TODO (link after the first deployment: `https://YOUR-GITHUB-NAME.github.io/granny-shield/`) – runs in your browser, no install, speech is recognised on your device.
+> **Live demo:** https://swulfen13.github.io/granny-shield/ – runs in your browser, no install, speech is recognised on your device.
 >
 > Built with help from AI coding tools (Claude Code).
 
@@ -42,7 +42,7 @@ The patterns of all languages are always checked, because a German message can a
 Step-by-step guide (German): [docs/NEUE-SPRACHE.md](docs/NEUE-SPRACHE.md)
 
 ## Run it
-**Easiest:** open the live demo (once it is online), or run `python -m http.server 8000` in the folder `frontend` and open http://localhost:8000.
+**Easiest:** open the [live demo](https://swulfen13.github.io/granny-shield/), or run `python -m http.server 8000` in the folder `frontend` and open http://localhost:8000.
 
 **With the local server** (adds faster-whisper and the optional Claude second opinion). Windows: double-click `start.bat`. Other systems:
 ```bash
@@ -61,7 +61,7 @@ python -m pytest data/adaption eval train
 ```
 Two classifier tests are skipped until the language model is on your computer, see [train/README.md](train/README.md).
 
-**Deployment:** `deploy/pages.yml` runs the tests and then publishes `frontend/` on GitHub Pages. To switch it on, move it to `.github/workflows/pages.yml`.
+**Deployment:** `.github/workflows/pages.yml` runs the tests after every push and then publishes `frontend/` on GitHub Pages.
 
 ## Results
 **Honest test (holdout): not measured yet.** `data/holdout.json` is still empty. The contestant will fill it with real cases in his own words, and we will never tune on them. TODO: add the holdout table per language.
